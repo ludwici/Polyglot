@@ -3,48 +3,46 @@ package com.ludwici.polyglot;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
+import com.mojang.logging.LogUtils;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 import java.util.List;
 import java.util.ListIterator;
 
 @Mod(Polyglot.MODID)
-public class Polyglot {
+public class Polyglot
+{
     public static final String MODID = "polyglot";
-
+    public static final Logger LOGGER = LogUtils.getLogger();
     public static final Gson GSON = new GsonBuilder().registerTypeAdapter(ResourceLocation.class, new ResourceLocation.Serializer()).create();
 
     private static int ticks = 0;
     private static int lastTick = 0;
 
-    public static final Logger LOGGER = LogUtils.getLogger();
-
-
-    public Polyglot(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModEventBus();
-        MinecraftForge.EVENT_BUS.addListener(Polyglot::onTooltip);
-        MinecraftForge.EVENT_BUS.addListener(Polyglot::onKeyPress);
+    public Polyglot(IEventBus modEventBus, ModContainer modContainer) {
+        NeoForge.EVENT_BUS.addListener(Polyglot::onTooltip);
+        NeoForge.EVENT_BUS.addListener(Polyglot::onKeyPress);
     }
-
 
     public static void onKeyPress(InputEvent.Key event) {
         if (event.getAction() == InputConstants.PRESS) {
@@ -62,8 +60,7 @@ public class Polyglot {
         if (mc.player == null) {
             return;
         }
-
-        ResourceLocation res = ForgeRegistries.ITEMS.getKey(pStack.getItem());
+        ResourceLocation res = BuiltInRegistries.ITEM.getKey(pStack.getItem());
         if (res == null) {
             return;
         }
@@ -112,10 +109,9 @@ public class Polyglot {
     }
 
     @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {
-    }
+    public void onServerStarting(ServerStartingEvent event) {}
 
-    @Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientModEvents {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
