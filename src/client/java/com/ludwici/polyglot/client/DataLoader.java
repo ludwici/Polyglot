@@ -1,4 +1,4 @@
-package com.ludwici.polyglot;
+package com.ludwici.polyglot.client;
 
 import com.google.gson.JsonElement;
 import net.minecraft.client.Minecraft;
@@ -23,7 +23,7 @@ public class DataLoader extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> pObject, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
+    protected void apply(Map<ResourceLocation, JsonElement> object, ResourceManager resourceManager, ProfilerFiller profiler) {
         Minecraft mc = Minecraft.getInstance();
         String lang = mc.getLanguageManager().getSelected();
         translate.clear();
