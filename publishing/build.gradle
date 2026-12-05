@@ -1,0 +1,30 @@
+plugins {
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+def modProperties = new Properties()
+layout.projectDirectory.file('../gradle.properties').asFile.withInputStream { modProperties.load(it) }
+def artifact = layout.projectDirectory.file(providers.gradleProperty('artifact').get())
+def loader = providers.gradleProperty('modLoader').get()
+
+publishMods {
+    file = artifact
+    changelog = providers.fileContents(layout.projectDirectory.file('../CHANGELOG.md')).asText
+    version = modProperties.getProperty('mod_version')
+    displayName = artifact.asFile.name
+    type = STABLE
+    modLoaders.add(loader)
+    dryRun = providers.gradleProperty('publishDryRun').map { it.toBoolean() }.orElse(false)
+
+    curseforge {
+        projectId = '1283747'
+        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN').orElse(providers.gradleProperty('CURSEFORGE_TOKEN'))
+        minecraftVersions.add(modProperties.getProperty('minecraft_version'))
+        javaVersions.add(JavaVersion.toVersion(providers.gradleProperty('modJava').get()))
+        client = true
+        server = false
+        if (loader == 'fabric') {
+            requires('fabric-api')
+        }
+    }
+}
