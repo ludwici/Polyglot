@@ -1,0 +1,51 @@
+name: Publish to CurseForge
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [forge-1.20.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-publish-forge-1.20.1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/forge-1.20.1' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - name: Build and test
+        run: ./gradlew clean build --no-daemon
+      - name: Verify binary artifact
+        id: artifact
+        shell: bash
+        run: |
+          shopt -s nullglob
+          jars=(build/libs/*.jar)
+          test "${#jars[@]}" -eq 1
+          [[ "${jars[0]}" != *-sources.jar ]]
+          echo "path=../${jars[0]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check publishing token
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: test -n "$CURSEFORGE_TOKEN"
+      - name: Publish to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: gradle -p publishing publishMods --no-daemon --stacktrace "-Partifact=${{ steps.artifact.outputs.path }}" -PmodLoader=forge -PmodJava=17
