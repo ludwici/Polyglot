@@ -5,21 +5,15 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ListIterator;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 import static com.ludwici.polyglot.Polyglot.LOGGER;
 import static com.ludwici.polyglot.Polyglot.MODID;
@@ -87,7 +81,7 @@ public class PolyglotClient implements ClientModInitializer {
                 do {
                     String key = "item." + res.getNamespace() + "." + res.getPath() + ".polyglot.desc" + ++i;
 
-                    var entry = DataLoader.INSTANCE.translate.getOrDefault(key, "empty");
+                    var entry = Language.getInstance().getOrDefault(key, "empty");
 
                     if (entry.equals("empty")) {
                         break;
@@ -100,20 +94,6 @@ public class PolyglotClient implements ClientModInitializer {
                         }
                     }
                 } while (true);
-            }
-        });
-
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new IdentifiableResourceReloadListener() {
-            private static final ResourceLocation id = new ResourceLocation(MODID, "polyglot_reload_hook");
-
-            @Override
-            public ResourceLocation getFabricId() {
-                return id;
-            }
-
-            @Override
-            public CompletableFuture<Void> reload(PreparationBarrier preparationBarrier, ResourceManager resourceManager, ProfilerFiller preparationsProfiler, ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
-                return DataLoader.INSTANCE.reload(preparationBarrier, resourceManager, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor);
             }
         });
     }

@@ -4,6 +4,7 @@
   "package": "com.ludwici.polyglot.client.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "ClientLanguageAccessor",
     "ClientLanguageMixin"
   ],
   "injectors": {
