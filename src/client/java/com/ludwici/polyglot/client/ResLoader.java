@@ -1,13 +1,14 @@
-package com.ludwici.polyglot;
+package com.ludwici.polyglot.client;
 
 import com.google.gson.JsonObject;
+import com.ludwici.polyglot.Polyglot;
 import net.minecraft.network.chat.Component;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 import static com.ludwici.polyglot.Polyglot.GSON;
-import static com.ludwici.polyglot.Polyglot.LOGGER;
+import static com.mojang.text2speech.Narrator.LOGGER;
 
 public class ResLoader {
     public static File dir;
@@ -44,11 +45,11 @@ public class ResLoader {
             tree.entrySet().forEach(j -> {
                 var old = DataLoader.INSTANCE.translate.put(j.getKey(), j.getValue().getAsString());
                 if (old != null) {
-                    LOGGER.warn(Component.translatable("polyglot.warn.exist_key", j.getValue()).getString());
+                    Polyglot.LOGGER.warn(Component.translatable("polyglot.warn.exist_key", j.getValue()).getString());
                 }
             });
         } catch (Exception e) {
-            LOGGER.error(Component.translatable("polyglot.error.read_file_error", fileName).getString());
+            Polyglot.LOGGER.error(Component.translatable("polyglot.error.read_file_error", fileName).getString());
         }
     }
 
