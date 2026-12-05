@@ -28,6 +28,6 @@ jobs:
           test "$(find build/libs -maxdepth 1 -name '*.jar' | wc -l)" -eq 1
       - uses: actions/upload-artifact@v4
         with:
-          name: polyglot-neoforge-1.21.1-1.1.1
+          name: polyglot-neoforge-1.21.1-1.2.0
           path: build/libs/*.jar
           if-no-files-found: error
