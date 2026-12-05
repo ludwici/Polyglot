@@ -79,6 +79,9 @@ configurations {
 
 dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testImplementation "com.google.code.gson:gson:2.10.1"
+    testImplementation "org.slf4j:slf4j-api:2.0.9"
+    testRuntimeOnly "org.slf4j:slf4j-simple:2.0.9"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 //    implementation "curse.maven:architectury-api-419699:5786327"
 //    implementation "curse.maven:cloth-config-348521:5729127"
@@ -138,6 +141,9 @@ idea {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    testLogging {
+        exceptionFormat = 'full'
+    }
 }
 
 tasks.matching { it.name in ['sourcesJar', 'remapSourcesJar'] }.configureEach {
