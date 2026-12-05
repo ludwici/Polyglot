@@ -1,70 +1,81 @@
 package com.ludwici.polyglot.client;
 
-import com.google.gson.JsonObject;
-import com.ludwici.polyglot.Polyglot;
-import net.minecraft.network.chat.Component;
+import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.io.*;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Stream;
 
-import static com.ludwici.polyglot.Polyglot.GSON;
-import static com.mojang.text2speech.Narrator.LOGGER;
+public final class ResLoader {
+    private static final Logger LOGGER = LoggerFactory.getLogger("Polyglot");
 
-public class ResLoader {
-    public static File dir;
-
-    public static void load(String lang) {
-        if (dir == null) {
-            dir = new File("polyglot");
-            if (!dir.exists()) {
-                dir.mkdir();
-            }
-        }
-
-        String fileName = lang + ".json";
-
-        readFile("polyglot\\" + fileName);
-
-        File[] subdirs = dir.listFiles(File::isDirectory);
-        if (subdirs == null) {
-            return;
-        }
-
-        for (File d : subdirs) {
-            if (d.getName().equals(lang)) {
-                walkFiles(d);
-                break;
-            }
-        }
+    private ResLoader() {
     }
 
-    private static void readFile(String fileName) {
-        try (FileInputStream stream = new FileInputStream(fileName)) {
-            Reader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            var tree = GSON.fromJson(reader, JsonObject.class);
-            tree.entrySet().forEach(j -> {
-                var old = DataLoader.INSTANCE.translate.put(j.getKey(), j.getValue().getAsString());
-                if (old != null) {
-                    Polyglot.LOGGER.warn(Component.translatable("polyglot.warn.exist_key", j.getValue()).getString());
+    public static Map<String, String> load(String language) {
+        return load(FabricLoader.getInstance().getGameDir().resolve("polyglot"), language);
+    }
+
+    static Map<String, String> load(Path root, String language) {
+        Map<String, String> translations = new LinkedHashMap<>();
+
+        if (!language.matches("[a-z0-9_]+")) {
+            return translations;
+        }
+
+        try {
+            Files.createDirectories(root);
+        } catch (IOException exception) {
+            LOGGER.error("Could not create Polyglot directory {}", root, exception);
+            return translations;
+        }
+
+        Path languageFile = root.resolve(language + ".json");
+        if (Files.isRegularFile(languageFile)) {
+            readFile(languageFile, translations);
+        }
+
+        Path languageDirectory = root.resolve(language);
+        if (Files.isDirectory(languageDirectory)) {
+            try (Stream<Path> paths = Files.walk(languageDirectory)) {
+                paths.filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+                        .sorted()
+                        .forEach(path -> readFile(path, translations));
+            } catch (IOException | RuntimeException exception) {
+                LOGGER.error("Could not scan Polyglot directory {}", languageDirectory, exception);
+            }
+        }
+
+        LOGGER.info("Loaded {} Polyglot translations for {}", translations.size(), language);
+        return translations;
+    }
+
+    private static void readFile(Path path, Map<String, String> translations) {
+        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            var json = JsonParser.parseReader(reader).getAsJsonObject();
+            for (var entry : json.entrySet()) {
+                var value = entry.getValue();
+                if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+                    LOGGER.warn("Ignoring non-string Polyglot entry {} in {}", entry.getKey(), path);
+                    continue;
                 }
-            });
-        } catch (Exception e) {
-            Polyglot.LOGGER.error(Component.translatable("polyglot.error.read_file_error", fileName).getString());
-        }
-    }
 
-    private static void walkFiles(File dir) {
-        File[] files = dir.listFiles();
-        if (files == null) {
-            return;
-        }
-
-        for (File file : files) {
-            if (file.isDirectory()) {
-                walkFiles(file);
-            } else {
-                readFile(file.getAbsolutePath());
+                String previous = translations.put(entry.getKey(), value.getAsString());
+                if (previous != null) {
+                    LOGGER.warn("Duplicate Polyglot key {} in {}", entry.getKey(), path);
+                }
             }
+        } catch (IOException | RuntimeException exception) {
+            LOGGER.error("Could not read Polyglot file {}", path, exception);
         }
     }
 }
