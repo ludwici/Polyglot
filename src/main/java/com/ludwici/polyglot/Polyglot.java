@@ -6,11 +6,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -95,7 +95,7 @@ public class Polyglot {
             do {
                 String key = "item." + res.getNamespace() + "." + res.getPath() + ".polyglot.desc" + ++i;
 
-                var entry = DataLoader.INSTANCE.translate.getOrDefault(key, "empty");
+                var entry = Language.getInstance().getOrDefault(key, "empty");
 
                 if (entry.equals("empty")) {
                     break;
@@ -121,9 +121,5 @@ public class Polyglot {
         public static void onClientSetup(FMLClientSetupEvent event) {
         }
 
-        @SubscribeEvent
-        public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener(DataLoader.INSTANCE);
-        }
     }
 }

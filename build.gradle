@@ -18,6 +18,7 @@ version = "forge-${minecraft_version}-${mod_version}"
 group = mod_group_id
 
 repositories {
+    mavenCentral()
     maven {
         url 'https://www.cursemaven.com'
     }
@@ -88,6 +89,8 @@ obfuscation {
 }
 
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 //    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 //    modImplementation "curse.maven:curios-309927:6418456"
@@ -162,4 +165,12 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.matching { it.name in ['sourcesJar', 'remapSourcesJar'] }.configureEach {
+    enabled = false
 }
