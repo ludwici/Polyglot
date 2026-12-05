@@ -4,9 +4,9 @@
   "package": "com.ludwici.polyglot.mixin",
   "compatibilityLevel": "JAVA_21",
   "refmap": "polyglot.refmap.json",
-  "mixins": [
-  ],
+  "mixins": [],
   "client": [
+    "ClientLanguageAccessor",
     "ClientLanguageMixin"
   ],
   "injectors": {

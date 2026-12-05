@@ -13,6 +13,7 @@ version = "neoforge-${minecraft_version}-${mod_version}"
 group = mod_group_id
 
 repositories {
+    mavenCentral()
     mavenLocal()
     maven {
         url 'https://www.cursemaven.com'
@@ -77,6 +78,8 @@ configurations {
 }
 
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 //    implementation "curse.maven:architectury-api-419699:5786327"
 //    implementation "curse.maven:cloth-config-348521:5729127"
 //    implementation "curse.maven:owo-lib-532610:6416633"
@@ -130,4 +133,13 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.matching { it.name in ['sourcesJar', 'remapSourcesJar'] }.configureEach {
+    enabled = false
 }
