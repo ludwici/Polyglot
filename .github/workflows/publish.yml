@@ -1,7 +1,17 @@
-name: Publish to CurseForge
+name: Publish mods
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Publishing platform
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - curseforge
+          - modrinth
   push:
     branches: [neo-1.21.1]
 
@@ -9,13 +19,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: curseforge-publish-neo-1.21.1
+  group: publish-neo-1.21.1
   cancel-in-progress: false
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/neo-1.21.1' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish]'))
+    if: github.ref == 'refs/heads/neo-1.21.1' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish]') || contains(github.event.head_commit.message, '[publish-modrinth]') || contains(github.event.head_commit.message, '[publish-curseforge]'))
     runs-on: ubuntu-latest
+    env:
+      PUBLISH_TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || (contains(github.event.head_commit.message, '[publish-modrinth]') && 'modrinth' || (contains(github.event.head_commit.message, '[publish-curseforge]') && 'curseforge' || 'both')) }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -37,11 +49,15 @@ jobs:
           test "${#jars[@]}" -eq 1
           [[ "${jars[0]}" != *-sources.jar ]]
           echo "path=../${jars[0]}" >> "$GITHUB_OUTPUT"
-      - name: Check publishing token
+      - name: Check publishing tokens
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: test -n "$CURSEFORGE_TOKEN"
-      - name: Publish to CurseForge
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [[ "$PUBLISH_TARGET" != modrinth ]]; then test -n "$CURSEFORGE_TOKEN"; fi
+          if [[ "$PUBLISH_TARGET" != curseforge ]]; then test -n "$MODRINTH_TOKEN"; fi
+      - name: Publish mods
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: gradle -p publishing publishMods --no-daemon --stacktrace "-Partifact=${{ steps.artifact.outputs.path }}" -PmodLoader=neoforge -PmodJava=21
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: gradle -p publishing publishMods --no-daemon --stacktrace "-Partifact=${{ steps.artifact.outputs.path }}" -PmodLoader=neoforge -PmodJava=21 "-PpublishTarget=$PUBLISH_TARGET"
