@@ -6,6 +6,10 @@ def modProperties = new Properties()
 layout.projectDirectory.file('../gradle.properties').asFile.withInputStream { modProperties.load(it) }
 def artifact = layout.projectDirectory.file(providers.gradleProperty('artifact').get())
 def loader = providers.gradleProperty('modLoader').get()
+def target = providers.gradleProperty('publishTarget').orElse('both').get()
+if (!(target in ['both', 'curseforge', 'modrinth'])) {
+    throw new GradleException("Unsupported publishing target: ${target}")
+}
 
 publishMods {
     file = artifact
@@ -16,15 +20,29 @@ publishMods {
     modLoaders.add(loader)
     dryRun = providers.gradleProperty('publishDryRun').map { it.toBoolean() }.orElse(false)
 
-    curseforge {
-        projectId = '1283747'
-        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN').orElse(providers.gradleProperty('CURSEFORGE_TOKEN'))
-        minecraftVersions.add(modProperties.getProperty('minecraft_version'))
-        javaVersions.add(JavaVersion.toVersion(providers.gradleProperty('modJava').get()))
-        client = true
-        server = false
-        if (loader == 'fabric') {
-            requires('fabric-api')
+    if (target in ['both', 'curseforge']) {
+        curseforge {
+            projectId = '1283747'
+            accessToken = providers.environmentVariable('CURSEFORGE_TOKEN').orElse(providers.gradleProperty('CURSEFORGE_TOKEN'))
+            minecraftVersions.add(modProperties.getProperty('minecraft_version'))
+            javaVersions.add(JavaVersion.toVersion(providers.gradleProperty('modJava').get()))
+            client = true
+            server = false
+            if (loader == 'fabric') {
+                requires('fabric-api')
+            }
+        }
+    }
+
+    if (target in ['both', 'modrinth']) {
+        modrinth {
+            projectId = '4yM9HF4v'
+            accessToken = providers.environmentVariable('MODRINTH_TOKEN').orElse(providers.gradleProperty('MODRINTH_TOKEN'))
+            version = "${loader}-${modProperties.getProperty('minecraft_version')}-${modProperties.getProperty('mod_version')}"
+            minecraftVersions.add(modProperties.getProperty('minecraft_version'))
+            if (loader == 'fabric') {
+                requires('fabric-api')
+            }
         }
     }
 }
